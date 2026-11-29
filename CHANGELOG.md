@@ -1,5 +1,9 @@
 # EzReflex
 
+## v1.4.0
+
+- **Skip the buffs you don't want to thank.** Warriors shout Battle Shout in combat for everyone around them, often just as a fight ends, so a `/thank` right after a pull looked odd. Battle Shout is now skipped, and you can add your own: `/reflex buffs skip <buff>` (a name or spell ID), or `/reflex buffs skip` alone for the last buff you thanked someone for. The chat echo now names the buff ("they buffed you: Battle Shout"), so you know which one to skip. `/reflex buffs` lists them, `/reflex buffs allow <buff>` takes one off (`allow all` clears the list).
+
 ## v1.3.0
 
 - **Knows your Total RP 3 relations.** With Total RP 3 loaded, the relation you set on someone's TRP3 profile now changes how your character answers them, just like EzAcquaintances tags do. Unfriendly gets a cold answer (`/glare`, `/snub`...), and Friend, Love and Family a warmer one; Neutral and Business get the usual answers. Relations you made yourself in TRP3 are guessed from their name ("Rival" is cold, "Old friend" warm). `/reflex trp` lists them, and `/reflex trp <relation> warm|cold|none` changes one. If EzAcquaintances and Total RP 3 disagree, cold wins. Switch it off with "Friends and rivals (Total RP 3)" on the options page or `/reflex trp off`.

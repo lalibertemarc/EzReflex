@@ -25,9 +25,9 @@ read_globals = {
     "Settings", "CreateSettingsListSectionHeaderInitializer", "CreateSettingsButtonInitializer",
     "MinimalSliderWithSteppersMixin",
     -- Namespaced APIs
-    "C_ChatInfo", "C_Timer", "issecretvalue",
+    "C_ChatInfo", "C_Timer", "C_Spell", "issecretvalue",
     -- Global APIs
-    "GetBuildInfo", "GetLocale", "CombatLogGetCurrentEventInfo", "UnitGUID", "GetTime", "GetUnitSpeed", "IsFalling", "InCombatLockdown",
+    "GetBuildInfo", "GetLocale", "GetSpellInfo", "CombatLogGetCurrentEventInfo", "UnitGUID", "GetTime", "GetUnitSpeed", "IsFalling", "InCombatLockdown",
     "UnitAffectingCombat", "UnitIsDeadOrGhost", "UnitExists", "UnitName", "DoEmote", "MAXEMOTEINDEX",
     "UnitIsPlayer", "UnitIsUnit", "UnitLevel", "UnitIsVisible", "CheckInteractDistance", "IsInRaid",
     "GetNumGroupMembers", "UNKNOWNOBJECT", "UnitIsFeignDeath", "DUEL_WINNER_KNOCKOUT", "DUEL_WINNER_RETREAT",

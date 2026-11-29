@@ -55,6 +55,9 @@ function ns.BuildSettings()
             Settings.VarType.Boolean, event.title, true)
         Settings.CreateCheckbox(category, setting, event.tip .. " Answers in combat too; waits while you're moving. The chance setting doesn't apply.")
     end
+    layout:AddInitializer(CreateSettingsButtonInitializer("Buffs you never thank", "List in chat", function() ns.Buffs("") end,
+        "Prints the buffs you don't thank anyone for (Battle Shout to start with: warriors shout it in combat for everyone around). "
+        .. "/reflex buffs skip <buff> adds one (alone: the last buff you thanked someone for, named in the chat echo), /reflex buffs allow <buff> takes one off.", false))
 
     Header("Holding back")
     Check("combat", "Not in combat", "Don't answer emotes while you're in combat. Level-ups, deaths, duels and Questie lines are answered in combat anyway.")

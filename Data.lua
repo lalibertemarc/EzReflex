@@ -30,6 +30,12 @@ ns.DUELWON, ns.DUELLOST, ns.DUELFLED, ns.DUELWATCH = "DUELWON", "DUELLOST", "DUE
 ns.BUFFED = "BUFFED"
 ns.BUFF_MIN = 120  -- seconds an aura must last to count as a buff worth thanking (skips heal-over-time, shields)
 ns.BUFF_GAP = 600  -- seconds before you thank the same person for a buff again
+-- Buffs never thanked unless you allow them again (EzReflexDB.skipBuffs, by lowercase spell name, so every rank
+-- counts). Seeded once by spell ID, in the client's own language; the name is the fallback when the ID is unknown.
+-- Battle Shout: warriors shout it in combat for everyone around, often just as a fight ends, not as a gift.
+ns.SKIP_BUFFS_DEFAULT = {
+    { id = 6673, name = "Battle Shout" },
+}
 ns.EVENTS = {
     { token = "LEVELUP", label = "level-ups", names = { "levelup", "level", "ding" },
       what = "A level-up in your group or target", title = "Cheer level-ups",
@@ -51,7 +57,7 @@ ns.EVENTS = {
       tip = "When a duel near you ends, your character applauds or cheers the winner. With EzAcquaintances, a friend who lost is comforted instead, and a rival who won gets a /golfclap. Can be busy outside a city: switch it off here. Change the cheers with /reflex set watch <answers>." },
     { token = "BUFFED", label = "buffs received", names = { "buffed", "buff", "buffs" },
       what = "A player buffing you", title = "Thank buffs",
-      tip = "When another player buffs you (blessings, Fortitude, Arcane Intellect...), your character thanks or bows to them (with EzAcquaintances, a friend may get a smile or a hug, a rival a grudging nod). Short effects like heals over time don't count, and each person is thanked once every ten minutes. Only buffs from your target, group or a visible player are seen in Forever; Classic Era sees any player in range. Not in combat. Change the answers with /reflex set buffed <answers>." },
+      tip = "When another player buffs you (blessings, Fortitude, Arcane Intellect...), your character thanks or bows to them (with EzAcquaintances, a friend may get a smile or a hug, a rival a grudging nod). Short effects like heals over time don't count, nor buffs you skip (Battle Shout to start with; /reflex buffs), and each person is thanked once every ten minutes. Only buffs from your target, group or a visible player are seen in Forever; Classic Era sees any player in range. Not in combat. Change the answers with /reflex set buffed <answers>." },
     { token = "OBJECTIVE", label = "objectives done", names = { "objective" }, echo = "finished an objective of %s",
       what = "A group member finishing a quest objective (Questie)", title = "Quest objectives (Questie)",
       tip = "When someone in your group running Questie finishes a quest objective near you, your character claps or nods. Questie sends these to your party unless they switched it off. Change the answers with /reflex set objective <answers>." },

@@ -499,12 +499,43 @@ end
 -- never in combat, and each person is thanked once per ns.BUFF_GAP.
 ---------------------------------------------------------------------------
 local thanked = {} -- key -> GetTime() you last answered a buff from them
+local lastBuff     -- name of the last buff you thanked someone for, for "/reflex buffs skip" alone
 
 local function Readable(v)
     if not issecret(v) then return v end
 end
 
-local function OnBuff(key, name, full)
+-- A spell's name in the client's language, or nil.
+local function SpellName(id)
+    if type(id) ~= "number" then return end
+    local name
+    if C_Spell and C_Spell.GetSpellName then
+        name = C_Spell.GetSpellName(id)
+    elseif GetSpellInfo then
+        name = GetSpellInfo(id)
+    end
+    if type(name) == "string" and not issecret(name) and name ~= "" then return name end
+end
+
+-- Whether you skip thanking this buff (by name; every rank shares it).
+local function Skipped(spell)
+    return type(spell) == "string" and EzReflexDB.skipBuffs[strlower(spell)] ~= nil
+end
+
+-- Adds the default skipped buffs once, so one you allow again stays allowed.
+local function SeedSkips()
+    local db = EzReflexDB
+    db.skipBuffs = db.skipBuffs or {}
+    if db.skipBuffsSeeded then return end
+    for _, buff in ipairs(ns.SKIP_BUFFS_DEFAULT) do
+        local name = SpellName(buff.id) or buff.name
+        db.skipBuffs[strlower(name)] = name
+    end
+    db.skipBuffsSeeded = true
+end
+
+-- spell: the buff's name when the game gave it (nil when secret).
+local function OnBuff(key, name, full, spell)
     local now = GetTime()
     if key == MyKey() or (thanked[key] and now - thanked[key] < ns.BUFF_GAP) then return end
     if InCombatLockdown() or UnitAffectingCombat("player") then return end
@@ -512,8 +543,10 @@ local function OnBuff(key, name, full)
     local answers = ns.Answers(ns.BUFFED, ns.Mood(key, full))
     if #answers == 0 then return end
     thanked[key] = now
+    lastBuff = spell or lastBuff
     local answer, first = Pick(answers), FirstName(name)
-    Answer(key, first, answer, format("You %s %s (they buffed you).", Label(answer), first), true)
+    Answer(key, first, answer, format("You %s %s (they buffed you%s).", Label(answer), first,
+        spell and ": " .. spell or ""), true)
 end
 
 local function OnAura(unit, info)
@@ -524,8 +557,10 @@ local function OnAura(unit, info)
         if type(a) == "table" and not issecret(a) and Readable(a.isHelpful) then
             local src, duration = Readable(a.sourceUnit), Readable(a.duration)
             if type(src) == "string" and src ~= "player" and type(duration) == "number" and duration >= ns.BUFF_MIN then
+                local spell = Readable(a.name)
+                if type(spell) ~= "string" or spell == "" then spell = SpellName(Readable(a.spellId)) end
                 local key, name, _, full = PlayerUnit(src)
-                if key and UnitIsVisible(src) then return OnBuff(key, name, full) end
+                if key and not Skipped(spell) and UnitIsVisible(src) then return OnBuff(key, name, full, spell) end
             end
         end
     end
@@ -533,12 +568,46 @@ end
 
 -- Era only (the combat log is restricted in Forever).
 local function OnCombatLog()
-    local _, sub, _, srcGUID, srcName, _, _, dstGUID, _, _, _, _, _, _, auraType = CombatLogGetCurrentEventInfo()
+    local _, sub, _, srcGUID, srcName, _, _, dstGUID, _, _, _, _, spell, _, auraType = CombatLogGetCurrentEventInfo()
     if sub ~= "SPELL_AURA_APPLIED" or auraType ~= "BUFF" or dstGUID ~= UnitGUID("player") then return end
     if type(srcGUID) ~= "string" or srcGUID == dstGUID or not srcGUID:find("^Player") then return end
-    if type(srcName) ~= "string" or srcName == "" then return end
-    OnBuff(ns.Key(srcName), srcName, srcName)
+    if type(srcName) ~= "string" or srcName == "" or Skipped(spell) then return end
+    OnBuff(ns.Key(srcName), srcName, srcName, type(spell) == "string" and spell ~= "" and spell or nil)
 end
+
+-- /reflex buffs [skip|allow <buff>]: the buffs you never thank. A spell ID works too ("skip 6673");
+-- "skip" alone skips the last buff you thanked someone for.
+local function Buffs(rest)
+    local db = EzReflexDB
+    local what, arg = Trim(rest):match("^(%S*)%s*(.-)$")
+    what = what:lower()
+    if what == "" or what == "list" then
+        local names = {}
+        for _, name in pairs(db.skipBuffs) do names[#names + 1] = name end
+        table.sort(names)
+        Print(#names > 0 and "Buffs you never thank: " .. table.concat(names, ", ") .. "."
+            or "You thank every buff (that lasts a while).")
+        return Print("/reflex buffs skip <buff> - never thank it (alone: the last one you thanked);  buffs allow <buff>|all - thank it again")
+    end
+    local name = SpellName(tonumber(arg)) or arg
+    if what == "skip" then
+        if name == "" then name = lastBuff end
+        if not name then return Print("Usage: /reflex buffs skip <buff name or spell ID> (alone: the last buff you thanked someone for, none yet).") end
+        db.skipBuffs[strlower(name)] = name
+        return Print(format("You won't thank anyone for %s any more. /reflex buffs allow %s takes it back.", name, name))
+    elseif what == "allow" then
+        if name:lower() == "all" then
+            wipe(db.skipBuffs)
+            return Print("You thank every buff again.")
+        end
+        local had = db.skipBuffs[strlower(name)]
+        if not had then return Print(format("%s isn't on your skip list. /reflex buffs shows the list.",name ~= "" and name or "That")) end
+        db.skipBuffs[strlower(name)] = nil
+        return Print(format("You thank people for %s again.", had))
+    end
+    Print("Usage: /reflex buffs [skip|allow <buff>]")
+end
+ns.Buffs = Buffs
 
 ---------------------------------------------------------------------------
 -- Questie's group announces. Questie sends real party/raid chat lines for objectives finished, quest-starting
@@ -679,6 +748,7 @@ local function Help()
     Print("/reflex list - what you answer to what")
     Print("/reflex set <emote> <answer1,answer2...>|default|none - this character's answers (set cold ... for rivals)")
     Print("/reflex toggle <emote> - switch answering one emote on or off (also levelup, death, buffed; duels: won, lost, fled, watch; Questie's objective, item, quest, abandon, accept)")
+    Print("/reflex buffs - buffs you never thank (Battle Shout...);  buffs skip <buff>;  buffs allow <buff>|all")
     Print("/reflex reset - drop this character's own answers")
     Print("/reflex test <emote or emote line> [name] - what you'd do, sends nothing")
     Print("/reflex trp [on|off] - Total RP 3 relations and what each means;  trp <relation> warm|cold|none|default")
@@ -897,6 +967,7 @@ local COMMANDS = {
     end,
     test = Test,
     trp = Trp,
+    buffs = Buffs,
     quiet = function()
         EzReflexDB.echo = not EzReflexDB.echo
         Print("Chat echo " .. (EzReflexDB.echo and "on." or "off."))
@@ -953,6 +1024,7 @@ ev:SetScript("OnEvent", function(self, event, ...)
     end
     EzReflexDB.emotes = EzReflexDB.emotes or {}
     EzReflexCharDB.reactions = EzReflexCharDB.reactions or {}
+    SeedSkips()
     BuildCatalog()
     Compile()
     for token in pairs(ns.isIncoming) do
